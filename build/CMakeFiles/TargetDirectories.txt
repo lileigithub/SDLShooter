@@ -1,0 +1,3 @@
+D:/game/SDLShooter/build/CMakeFiles/SDLShooter-Windows.dir
+D:/game/SDLShooter/build/CMakeFiles/ALL_BUILD.dir
+D:/game/SDLShooter/build/CMakeFiles/ZERO_CHECK.dir
