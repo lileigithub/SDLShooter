@@ -114,6 +114,12 @@ D:/Microsoft Visual Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/
 D:/Microsoft Visual Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-4.2/Modules/Platform/WindowsPaths.cmake
 D:/Microsoft Visual Studio/Library/SDL2/cmake/sdl2-config-version.cmake
 D:/Microsoft Visual Studio/Library/SDL2/cmake/sdl2-config.cmake
+D:/Microsoft Visual Studio/Library/SDL2/cmake/sdl2_image-config-version.cmake
+D:/Microsoft Visual Studio/Library/SDL2/cmake/sdl2_image-config.cmake
+D:/Microsoft Visual Studio/Library/SDL2/cmake/sdl2_mixer-config-version.cmake
+D:/Microsoft Visual Studio/Library/SDL2/cmake/sdl2_mixer-config.cmake
+D:/Microsoft Visual Studio/Library/SDL2/cmake/sdl2_ttf-config-version.cmake
+D:/Microsoft Visual Studio/Library/SDL2/cmake/sdl2_ttf-config.cmake
 D:/game/SDLShooter/CMakeLists.txt
 D:/game/SDLShooter/build/CMakeFiles/4.2.3-msvc3/CMakeCCompiler.cmake
 D:/game/SDLShooter/build/CMakeFiles/4.2.3-msvc3/CMakeCXXCompiler.cmake

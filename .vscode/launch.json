@@ -1,0 +1,14 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug SDLShooter",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/SDLShooter-Windows.exe",
+            "cwd": "${workspaceFolder}",
+            "stopAtEntry": false,
+            "externalConsole": false
+        }
+    ]
+}
