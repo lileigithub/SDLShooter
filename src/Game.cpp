@@ -209,13 +209,13 @@ void Game::render()
 
 void Game::clean()
 {
-    if (currentScene != nullptr)
+    /* if (currentScene != nullptr)
     {
         // 释放场景
         currentScene->clean();
         delete currentScene;
         currentScene = nullptr;
-    }
+    } */
 
     // 释放音频
     Mix_CloseAudio();

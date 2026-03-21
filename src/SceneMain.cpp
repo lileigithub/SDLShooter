@@ -2,6 +2,7 @@
 
 #include "Game.h"
 #include "Object.h"
+#include <thread>
 
 SceneMain::SceneMain():game(&Game::getInstance())
 {
@@ -158,29 +159,28 @@ void SceneMain::render()
 
 void SceneMain::clean()
 {
-    // 释放背景音
-     if (bgm != nullptr)
+    // 立即停止音频（必须在主线程执行，快速操作）
+    if (bgm != nullptr)
     {
         Mix_HaltMusic(); // 停止音乐
-        Mix_FreeMusic(bgm);
     }
-    // 先停止所有音效 channel
-    Mix_HaltChannel(-1);
-    // 释放音效
-    for (auto it : chuckMap)
-    {
-        if (it.second != nullptr)
-        {
-            Mix_FreeChunk(it.second);
-        }
-    } 
+    Mix_HaltChannel(-1); // 停止所有音效 channel
 
-    if (scoreFont != nullptr) {
-        // 释放font
-        TTF_CloseFont(scoreFont); 
-    }
+    // 准备音频和字体资源异步释放
+    AudioAndFontResources afResources;
+    afResources.bgm = bgm;
+    afResources.chuckMap = std::move(chuckMap);
+    afResources.scoreFont = scoreFont;
 
+    // 清空指针，避免重复释放
+    bgm = nullptr;
+    chuckMap.clear();
+    scoreFont = nullptr;
 
+    // 启动后台线程异步释放音频和字体（慢操作）
+    std::thread(cleanAudioAndFontAsync, std::move(afResources)).detach();
+
+    // 同步释放纹理和游戏对象（快速操作）
     // 释放图片纹理
     if (player.texture != nullptr)
     {
@@ -206,59 +206,68 @@ void SceneMain::clean()
         SDL_DestroyTexture(explosionTemplate.texture);
     }
     // 释放玩家子弹
-    for (auto &bullet : bulletListOfPlayer)
+    for (auto& bullet : bulletListOfPlayer)
     {
-        if (bullet != nullptr)
-        {
-            delete bullet;
-        }
+        delete bullet;
     }
     bulletListOfPlayer.clear();
+
     // 释放敌人
-    for (auto &enemy : enemyList)
+    for (auto& enemy : enemyList)
     {
-        if (enemy != nullptr)
-        {
-            delete enemy;
-        }
+        delete enemy;
     }
     enemyList.clear();
+
     // 释放敌人子弹
-    for (auto &bullet : bulletListOfEnemy)
+    for (auto& bullet : bulletListOfEnemy)
     {
-        if (bullet != nullptr)
-        {
-            delete bullet;
-        }
+        delete bullet;
     }
     bulletListOfEnemy.clear();
+
     // 释放爆炸特效
-    for (auto &explosion : explosionList)
+    for (auto& explosion : explosionList)
     {
-        if (explosion != nullptr)
-        {
-            delete explosion;
-        }
+        delete explosion;
     }
     explosionList.clear();
+
     // 释放生命道具
-    for (auto &item : itemList)
+    for (auto& item : itemList)
     {
-        if (item != nullptr)
-        {
-            delete item;
-        }
+        delete item;
     }
     itemList.clear();
-
-    chuckMap.clear();  
-
-     // 释放生命值UI
+    // 释放生命值UI
     if (healthTexture != nullptr)
     {
         SDL_DestroyTexture(healthTexture);
     }
+}
 
+void SceneMain::cleanAudioAndFontAsync(AudioAndFontResources resources)
+{
+    // 释放背景音
+    if (resources.bgm != nullptr)
+    {
+        Mix_FreeMusic(resources.bgm);
+    }
+
+    // 释放音效
+    for (auto& it : resources.chuckMap)
+    {
+        if (it.second != nullptr)
+        {
+            Mix_FreeChunk(it.second);
+        }
+    }
+    resources.chuckMap.clear();  
+    // 释放字体
+    if (resources.scoreFont != nullptr)
+    {
+        TTF_CloseFont(resources.scoreFont);
+    }
 }
 
 void SceneMain::keyboardControl(float deltaTime)

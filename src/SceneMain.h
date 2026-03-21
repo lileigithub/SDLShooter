@@ -9,6 +9,7 @@
 #include <map>
 #include <random>
 #include <string>
+#include <thread>
 
 #include "Object.h"
 #include "Scene.h"
@@ -54,6 +55,16 @@ class SceneMain : public Scene {
   void renderUI();
 
  private:
+  // 音频和字体资源结构体 - 用于异步释放（这些操作较慢）
+  struct AudioAndFontResources {
+    Mix_Music* bgm = nullptr;
+    std::map<std::string, Mix_Chunk*> chuckMap;
+    TTF_Font* scoreFont = nullptr;
+  };
+
+  // 异步释放音频和字体
+  static void cleanAudioAndFontAsync(AudioAndFontResources resources);
+
   Game* game;
   Player player;
 
