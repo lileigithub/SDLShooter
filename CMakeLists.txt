@@ -35,7 +35,7 @@ add_executable(${TARGET}
             "src/SceneMain.cpp"
             )
 # 链接库
-target_link_libraries(${TARGET} 
+target_link_libraries(${TARGET}
                     ${SDL2_LIBRARIES}
                        SDL2_image::SDL2_image
                        SDL2_mixer::SDL2_mixer

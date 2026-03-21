@@ -1,0 +1,39 @@
+# CMake build directory
+build/
+
+# Compiled output
+*.exe
+*.pdb
+*.ilk
+*.obj
+*.o
+*.a
+*.lib
+*.dll
+*.so
+*.dylib
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.cmake
+!CMakeLists.txt
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.vcxproj
+*.vcxproj.filters
+*.sln
+*.slnx
+
+# IDE settings
+.vscode/
+.claude/
+
+# System
+.DS_Store
+Thumbs.db

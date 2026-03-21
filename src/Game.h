@@ -1,7 +1,7 @@
-#pragma once
+﻿#pragma once
 
 #include "Scene.h"
-#include "SDL.h"
+#include "Object.h"
 
 class Game
 {
@@ -22,16 +22,26 @@ private:
     SDL_Renderer* renderer = nullptr;
     int windowWidth = 600;
     int windowHeight = 800;
+
+    int FPS = 60;
+    Uint32 frameTime = 1000 / FPS;
+    // 帧间隔时间，单位为秒
+    float deltaTime = frameTime / 1000.0f;
+
+    Background nearStarTemplate;
+    Background farStarTemplate;
+
 public:
 
     SDL_Window* getWindow() const { return window; }
     SDL_Renderer* getRenderer() const { return renderer; }
     int getWindowWidth() const { return windowWidth; }
     int getWindowHeight() const { return windowHeight; }
+    int getFPS() const { return FPS; }
 
     ~Game();
-    void run();
     void init();
+    void run();
     void changeScene(Scene *scene);
     void clean();
 
