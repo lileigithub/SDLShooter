@@ -14,8 +14,6 @@
 #include "Object.h"
 #include "Scene.h"
 
-class Game;
-
 class SceneMain : public Scene {
  public:
   const std::string PLAYER_SHOOT_CHUCK = "PLAYER_SHOOT_CHUCK";
@@ -65,7 +63,6 @@ class SceneMain : public Scene {
   // 异步释放音频和字体
   static void cleanAudioAndFontAsync(AudioAndFontResources resources);
 
-  Game* game;
   Player player;
 
   std::mt19937 gen;

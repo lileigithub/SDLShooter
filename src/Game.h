@@ -33,6 +33,12 @@ private:
 
 public:
 
+    static Game& getInstance()
+    {
+        static Game instance;
+        return instance;
+    }
+
     SDL_Window* getWindow() const { return window; }
     SDL_Renderer* getRender() const { return renderer; }
     int getWindowWidth() const { return windowWidth; }
@@ -48,9 +54,5 @@ public:
     void handleEvents(SDL_Event* event);
     void update();
     void render();
-    static Game& getInstance()
-    {
-        static Game instance;
-        return instance;
-    }
+
 };
