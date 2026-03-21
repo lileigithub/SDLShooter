@@ -158,6 +158,29 @@ void SceneMain::render()
 
 void SceneMain::clean()
 {
+    // 释放背景音
+     if (bgm != nullptr)
+    {
+        Mix_HaltMusic(); // 停止音乐
+        Mix_FreeMusic(bgm);
+    }
+    // 先停止所有音效 channel
+    Mix_HaltChannel(-1);
+    // 释放音效
+    for (auto it : chuckMap)
+    {
+        if (it.second != nullptr)
+        {
+            Mix_FreeChunk(it.second);
+        }
+    } 
+
+    if (scoreFont != nullptr) {
+        // 释放font
+        TTF_CloseFont(scoreFont); 
+    }
+
+
     // 释放图片纹理
     if (player.texture != nullptr)
     {
@@ -227,22 +250,7 @@ void SceneMain::clean()
         }
     }
     itemList.clear();
-     // 释放背景音
-    if (bgm != nullptr)
-    {
-        Mix_HaltMusic(); // 停止音乐
-        Mix_FreeMusic(bgm);
-    }
-    // 先停止所有音效 channel
-    Mix_HaltChannel(-1);
-    // 释放音效
-    for (auto it : chuckMap)
-    {
-        if (it.second != nullptr)
-        {
-            Mix_FreeChunk(it.second);
-        }
-    }
+
     chuckMap.clear();  
 
      // 释放生命值UI
@@ -250,9 +258,6 @@ void SceneMain::clean()
     {
         SDL_DestroyTexture(healthTexture);
     }
-
-    // 释放font
-    TTF_CloseFont(scoreFont); 
 
 }
 
