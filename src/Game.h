@@ -34,7 +34,7 @@ private:
 public:
 
     SDL_Window* getWindow() const { return window; }
-    SDL_Renderer* getRenderer() const { return renderer; }
+    SDL_Renderer* getRender() const { return renderer; }
     int getWindowWidth() const { return windowWidth; }
     int getWindowHeight() const { return windowHeight; }
     int getFPS() const { return FPS; }

@@ -1,11 +1,14 @@
 ﻿#pragma once
 
+#include <SDL.h>
 #include <SDL_mixer.h>
 #include <SDL_image.h>
+#include <SDL_ttf.h>
 
 #include <list>
 #include <map>
 #include <random>
+#include <string>
 
 #include "Object.h"
 #include "Scene.h"
@@ -48,6 +51,7 @@ class SceneMain : public Scene {
   bool outOfWindow(const SDL_FPoint* position, int width, int height);
   void renderItems();
   void getItem(const Item* item);
+  void renderUI();
 
  private:
   Game* game;
@@ -84,4 +88,10 @@ class SceneMain : public Scene {
   Mix_Music* bgm;
   // 音效
   std::map<std::string, Mix_Chunk*> chuckMap;
+  // 血量UI
+  SDL_Texture* healthTexture;
+  // 玩家得分数
+  int score = 0;
+  // 得分文字
+  TTF_Font* scoreFont;
 };

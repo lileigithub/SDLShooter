@@ -33,6 +33,7 @@ add_executable(${TARGET}
             "src/main.cpp"
             "src/Game.cpp"
             "src/SceneMain.cpp"
+            "src/Scene.cpp"
             )
 # 链接库
 target_link_libraries(${TARGET}

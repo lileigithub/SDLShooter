@@ -3,7 +3,7 @@
 #include "Game.h"
 #include "Object.h"
 
-SceneMain::SceneMain() : game(&Game::getInstance())
+SceneMain::SceneMain()
 {
 }
 
@@ -15,7 +15,7 @@ SceneMain::~SceneMain()
 void SceneMain::init()
 {
     // 加载玩家纹理
-    player.texture = IMG_LoadTexture(game->getRenderer(), "assets/image/SpaceShip.png");
+    player.texture = IMG_LoadTexture(game->getRender(), "assets/image/SpaceShip.png");
     if (player.texture == nullptr)
     {
         SDL_LogError(SDL_LOG_CATEGORY_ERROR, "Failed to load player image: %s\n", IMG_GetError());
@@ -29,7 +29,7 @@ void SceneMain::init()
     player.position.y = static_cast<float>(game->getWindowHeight() - player.height - 50);
 
     // 加载玩家子弹纹理
-    bulletOfPlayerTemplate.texture = IMG_LoadTexture(game->getRenderer(), "assets/image/laser-1.png");
+    bulletOfPlayerTemplate.texture = IMG_LoadTexture(game->getRender(), "assets/image/laser-1.png");
     if (bulletOfPlayerTemplate.texture == nullptr)
     {
         SDL_LogError(SDL_LOG_CATEGORY_ERROR, "Failed to load bullet image: %s\n", IMG_GetError());
@@ -41,7 +41,7 @@ void SceneMain::init()
     bulletOfPlayerTemplate.height /= 4;
 
     // 加载敌人纹理
-    enemyTemplate.texture = IMG_LoadTexture(game->getRenderer(), "assets/image/insect-2.png");
+    enemyTemplate.texture = IMG_LoadTexture(game->getRender(), "assets/image/insect-2.png");
     if (enemyTemplate.texture == nullptr)
     {
         SDL_LogError(SDL_LOG_CATEGORY_ERROR, "Failed to load enemy image: %s\n", IMG_GetError());
@@ -55,7 +55,7 @@ void SceneMain::init()
     dis = std::uniform_real_distribution<float>(0.0f, 1.0f);
 
     // 初始化敌人子弹模板
-    bulletOfEnemyTemplate.texture = IMG_LoadTexture(game->getRenderer(), "assets/image/bullet-2.png");
+    bulletOfEnemyTemplate.texture = IMG_LoadTexture(game->getRender(), "assets/image/bullet-2.png");
     if (bulletOfEnemyTemplate.texture == nullptr)
     {
         SDL_LogError(SDL_LOG_CATEGORY_ERROR, "Failed to load enemy bullet image: %s\n", IMG_GetError());
@@ -67,7 +67,7 @@ void SceneMain::init()
     bulletOfEnemyTemplate.height /= 4;
 
     // 加载爆炸特效纹理
-    explosionTemplate.texture = IMG_LoadTexture(game->getRenderer(), "assets/effect/explosion.png");
+    explosionTemplate.texture = IMG_LoadTexture(game->getRender(), "assets/effect/explosion.png");
     if (explosionTemplate.texture == nullptr)
     {
         SDL_LogError(SDL_LOG_CATEGORY_ERROR, "Failed to load explosion image: %s\n", IMG_GetError());
@@ -78,7 +78,7 @@ void SceneMain::init()
     explosionTemplate.width = explosionTemplate.height;
 
     // 初始化生命道具模板
-    itemLifeTemplate.texture = IMG_LoadTexture(game->getRenderer(), "assets/image/bonus_life.png");
+    itemLifeTemplate.texture = IMG_LoadTexture(game->getRender(), "assets/image/bonus_life.png");
     if (itemLifeTemplate.texture == nullptr)
     {
         SDL_LogError(SDL_LOG_CATEGORY_ERROR, "Failed to load item image: %s\n", IMG_GetError());
@@ -104,6 +104,10 @@ void SceneMain::init()
     Mix_AllocateChannels(32);
     // 设置音效的音量
     Mix_Volume(-1, MIX_MAX_VOLUME / 8);
+
+    healthTexture = IMG_LoadTexture(game->getRender(), "assets/image/Health UI Black.png");
+
+    scoreFont = TTF_OpenFont("assets/font/VonwaonBitmap-12px.ttf", 24);
 }
 
 void SceneMain::handleEvents(SDL_Event *)
@@ -142,12 +146,14 @@ void SceneMain::render()
     {
         SDL_Rect imgRect = {static_cast<int>(player.position.x), static_cast<int>(player.position.y), player.width,
                             player.height};
-        SDL_RenderCopy(game->getRenderer(), player.texture, nullptr, &imgRect);
+        SDL_RenderCopy(game->getRender(), player.texture, nullptr, &imgRect);
     }
     // 渲染物品
     renderItems();
     // 渲染爆炸特效
     renderExplosions();
+    // 渲染UI
+    renderUI();
 }
 
 void SceneMain::clean()
@@ -236,6 +242,15 @@ void SceneMain::clean()
         }
     }
     chuckMap.clear();
+    // 释放生命值UI
+    if (healthTexture != nullptr)
+    {
+        SDL_DestroyTexture(healthTexture);
+    }
+
+    // 释放font
+    TTF_CloseFont(scoreFont);
+
     IMG_Quit();
 }
 
@@ -324,7 +339,7 @@ void SceneMain::renderBulletsOfPlayer()
     {
         SDL_Rect imgRect = {static_cast<int>(bullet->position.x), static_cast<int>(bullet->position.y), bullet->width,
                             bullet->height};
-        SDL_RenderCopy(game->getRenderer(), bullet->texture, nullptr, &imgRect);
+        SDL_RenderCopy(game->getRender(), bullet->texture, nullptr, &imgRect);
     }
 }
 
@@ -422,7 +437,7 @@ void SceneMain::renderEnemies()
     {
         SDL_Rect imgRect = {static_cast<int>(enemy->position.x), static_cast<int>(enemy->position.y), enemy->width,
                             enemy->height};
-        SDL_RenderCopy(game->getRenderer(), enemy->texture, nullptr, &imgRect);
+        SDL_RenderCopy(game->getRender(), enemy->texture, nullptr, &imgRect);
     }
 }
 
@@ -465,7 +480,7 @@ void SceneMain::renderBulletsOfEnemy()
                             bullet->height};
         float angle = static_cast<float>((bullet->direction.y, bullet->direction.x) * 180.0f / M_PI -
                                          90.0f); // 计算旋转角度，调整为子弹朝向
-        SDL_RenderCopyEx(game->getRenderer(), bullet->texture, nullptr, &imgRect, angle, nullptr, SDL_FLIP_VERTICAL);
+        SDL_RenderCopyEx(game->getRender(), bullet->texture, nullptr, &imgRect, angle, nullptr, SDL_FLIP_VERTICAL);
     }
 }
 
@@ -475,6 +490,8 @@ void SceneMain::destroyEnemy(Enemy *enemy)
     createItem(&(enemy->position));
     delete enemy;
     Mix_PlayChannel(-1, chuckMap[ENEMY_EXPLOSION_CHUCK], 0);
+    // 得分
+    score += 10;
 }
 
 void SceneMain::createItem(const SDL_FPoint *position)
@@ -545,7 +562,7 @@ void SceneMain::renderExplosions()
         SDL_Rect srcRect = {explosion->currentFrame * explosion->height, 0, explosion->width, explosion->height};
         SDL_Rect dstRect = {static_cast<int>(explosion->position.x), static_cast<int>(explosion->position.y),
                             explosion->width, explosion->height};
-        SDL_RenderCopy(game->getRenderer(), explosion->texture, &srcRect, &dstRect);
+        SDL_RenderCopy(game->getRender(), explosion->texture, &srcRect, &dstRect);
     }
 }
 
@@ -612,7 +629,7 @@ void SceneMain::renderItems()
     {
         SDL_Rect imgRect = {static_cast<int>(item->position.x), static_cast<int>(item->position.y), item->width,
                             item->height};
-        SDL_RenderCopy(game->getRenderer(), item->texture, nullptr, &imgRect);
+        SDL_RenderCopy(game->getRender(), item->texture, nullptr, &imgRect);
     }
 }
 
@@ -631,4 +648,35 @@ void SceneMain::getItem(const Item *item)
         }
     }
     Mix_PlayChannel(-1, chuckMap[PLAYER_GET_ITEM_CHUCK], 0);
+    score += 5;
+}
+
+void SceneMain::renderUI()
+{
+    int x = 10, y = 10;
+    int width = 30;
+    int offset = 5;
+    SDL_SetTextureAlphaMod(healthTexture, 100);
+    for (int i = 0; i < player.maxHealth; i++)
+    {
+        SDL_Rect dst = {x + i * (width + offset), y, width, width};
+        SDL_RenderCopy(game->getRender(), healthTexture, nullptr, &dst);
+    }
+    SDL_SetTextureAlphaMod(healthTexture, 255);
+
+    for (int i = 0; i < player.currentHealth; i++)
+    {
+        SDL_Rect dst = {x + i * (width + offset), y, width, width};
+        SDL_RenderCopy(game->getRender(), healthTexture, nullptr, &dst);
+    }
+    SDL_Color textColor = {255, 255, 255, 255};
+    SDL_Surface *scoreSurface = TTF_RenderUTF8_Solid(scoreFont, ("SCORE: " + std::to_string(score)).c_str(), textColor);
+    SDL_Texture *scoreTexture = SDL_CreateTextureFromSurface(game->getRender(), scoreSurface);
+
+    // 绘制文本
+    SDL_Rect scoreRect = {game->getWindowWidth() - scoreSurface->w - 10, 10, scoreSurface->w, scoreSurface->h};
+    SDL_RenderCopy(game->getRender(), scoreTexture, nullptr, &scoreRect);
+    // 清理资源
+    SDL_DestroyTexture(scoreTexture);
+    SDL_FreeSurface(scoreSurface);
 }

@@ -3,6 +3,7 @@
 #include <SDL.h>
 #include <SDL_mixer.h>
 #include <SDL_image.h>
+#include <SDL_ttf.h>
 
 #include "Game.h"
 #include "SceneMain.h"
@@ -88,6 +89,12 @@ void Game::init()
     {
         SDL_LogError(
             SDL_LOG_CATEGORY_ERROR, "could not open audio: %s\n", SDL_GetError());
+        return;
+    }
+    // 初始化 SDL_ttf
+    if (TTF_Init()) {
+        SDL_LogError(
+            SDL_LOG_CATEGORY_ERROR, "SDL_ttf could not initialize: %s\n", SDL_GetError());
         return;
     }
 
@@ -207,14 +214,19 @@ void Game::clean()
     currentScene->clean();
     delete currentScene;
 
-    // 释放 SDL
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
-    SDL_Quit();
+    // 释放ttf
+    TTF_Quit();
 
     // 释放SDL_image
     IMG_Quit();
 
     // 释放SDL_mixer
     Mix_Quit();
+
+    // 释放 SDL
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+
+ 
 }
