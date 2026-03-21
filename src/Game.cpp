@@ -1,8 +1,8 @@
 ﻿#include <iostream>
 
 #include <SDL.h>
-#include <SDL_mixer.h>
 #include <SDL_image.h>
+#include <SDL_mixer.h>
 #include <SDL_ttf.h>
 
 #include "Game.h"
@@ -92,7 +92,8 @@ void Game::init()
         return;
     }
     // 初始化 SDL_ttf
-    if (TTF_Init()) {
+    if (TTF_Init())
+    {
         SDL_LogError(
             SDL_LOG_CATEGORY_ERROR, "SDL_ttf could not initialize: %s\n", SDL_GetError());
         return;
@@ -136,6 +137,7 @@ void Game::changeScene(Scene *scene)
         // 清理当前场景
         currentScene->clean();
         delete currentScene;
+        currentScene = nullptr;
     }
     currentScene = scene;
     currentScene->init();
@@ -207,26 +209,28 @@ void Game::render()
 
 void Game::clean()
 {
-    // 释放背景
-    SDL_DestroyTexture(nearStarTemplate.texture);
-    SDL_DestroyTexture(farStarTemplate.texture);
     // 释放场景
     currentScene->clean();
     delete currentScene;
+    currentScene = nullptr;
 
-    // 释放ttf
-    TTF_Quit();
+    // 释放音频
+    Mix_CloseAudio();
+    // 释放SDL_mixer
+    Mix_Quit();
 
     // 释放SDL_image
     IMG_Quit();
 
-    // 释放SDL_mixer
-    Mix_Quit();
+    // 释放ttf
+    TTF_Quit();
+
+    // 释放背景
+    SDL_DestroyTexture(nearStarTemplate.texture);
+    SDL_DestroyTexture(farStarTemplate.texture);
 
     // 释放 SDL
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
-
- 
 }

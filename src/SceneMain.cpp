@@ -3,7 +3,7 @@
 #include "Game.h"
 #include "Object.h"
 
-SceneMain::SceneMain()
+SceneMain::SceneMain():game(&Game::getInstance())
 {
 }
 
@@ -227,12 +227,14 @@ void SceneMain::clean()
         }
     }
     itemList.clear();
-    // 释放背景音
+     // 释放背景音
     if (bgm != nullptr)
     {
         Mix_HaltMusic(); // 停止音乐
         Mix_FreeMusic(bgm);
     }
+    // 先停止所有音效 channel
+    Mix_HaltChannel(-1);
     // 释放音效
     for (auto it : chuckMap)
     {
@@ -241,17 +243,17 @@ void SceneMain::clean()
             Mix_FreeChunk(it.second);
         }
     }
-    chuckMap.clear();
-    // 释放生命值UI
+    chuckMap.clear();  
+
+     // 释放生命值UI
     if (healthTexture != nullptr)
     {
         SDL_DestroyTexture(healthTexture);
     }
 
     // 释放font
-    TTF_CloseFont(scoreFont);
+    TTF_CloseFont(scoreFont); 
 
-    IMG_Quit();
 }
 
 void SceneMain::keyboardControl(float deltaTime)
