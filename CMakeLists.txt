@@ -29,12 +29,20 @@ find_package(SDL2_mixer REQUIRED)
 find_package(SDL2_ttf REQUIRED)
 # 添加可执行文件
 set(TARGET ${PROJECT_NAME}-${CMAKE_SYSTEM_NAME})
-add_executable(${TARGET} 
+add_executable(${TARGET}
             "src/main.cpp"
             "src/Game.cpp"
             "src/SceneMain.cpp"
             "src/Scene.cpp"
             )
+
+# Windows 下设置为 GUI 应用程序（去掉控制台窗口）
+if(WIN32)
+    set_target_properties(${TARGET} PROPERTIES
+        WIN32_EXECUTABLE TRUE
+    )
+endif()
+
 # 链接库
 target_link_libraries(${TARGET}
                     ${SDL2_LIBRARIES}
