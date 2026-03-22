@@ -4,11 +4,22 @@
 #include <SDL_image.h>
 #include <SDL_mixer.h>
 #include <SDL_ttf.h>
+#include <fstream>
 
 #include "Game.h"
 #include "SceneMain.h"
+#include "SceneTitle.h"
 
 Game::Game() {}
+
+void Game::insertRanking(std::string name)
+{
+    rankingLiastMap.insert(std::make_pair(score, name));
+    if (rankingLiastMap.size() > 8)
+    {
+        rankingLiastMap.erase(--rankingLiastMap.end());
+    }
+}
 
 Game::~Game()
 {
@@ -44,6 +55,7 @@ void Game::run()
 
 void Game::init()
 {
+    loadData();
     // 初始化 SDL
     if (SDL_Init(SDL_INIT_VIDEO) < 0)
     {
@@ -61,11 +73,23 @@ void Game::init()
                               windowHeight,
                               SDL_WINDOW_SHOWN);
 
+    SDL_SetHint(SDL_HINT_IME_SHOW_UI, "1"); // 启用输入法
     // 禁止文本输入，避免中文输入法影响按键检测
     SDL_StopTextInput();
+    // 获取当前SDL版本
+    SDL_version compiled;
+    SDL_version linked;
+
+    SDL_VERSION(&compiled);
+    SDL_GetVersion(&linked);
+    // 输出SDL版本信息
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "SDL compiled version: %d.%d.%d\n",
+                compiled.major, compiled.minor, compiled.patch);
 
     // 初始化渲染器
     renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
+
+    SDL_RenderSetLogicalSize(renderer, windowWidth, windowHeight);
 
     // 初始化 SDL_image
     if (IMG_Init(IMG_INIT_PNG) == 0)
@@ -120,7 +144,7 @@ void Game::init()
     farStarTemplate.speed = 10;
 
     // 初始化场景
-    Scene *scene = new SceneMain();
+    Scene *scene = new SceneTitle();
     changeScene(scene);
 }
 
@@ -151,6 +175,17 @@ void Game::handleEvents(SDL_Event *event)
         if (event->type == SDL_QUIT)
         {
             isRunning = false;
+        }
+        if (event->type == SDL_KEYDOWN) {
+            // 处理全屏切换
+            if (event->key.keysym.scancode == SDL_SCANCODE_F4)
+            {
+                if (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN_DESKTOP) {
+                    SDL_SetWindowFullscreen(window, 0);
+                } else {
+                    SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
+                }
+            }
         }
         // 处理场景事件
         currentScene->handleEvents(event);
@@ -209,13 +244,14 @@ void Game::render()
 
 void Game::clean()
 {
-    /* if (currentScene != nullptr)
+    saveData();
+    if (currentScene != nullptr)
     {
         // 释放场景
         currentScene->clean();
         delete currentScene;
         currentScene = nullptr;
-    } */
+    }
 
     // 释放音频
     Mix_CloseAudio();
@@ -236,4 +272,59 @@ void Game::clean()
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
+}
+
+SDL_Rect Game::renderTextByRate(TTF_Font *font, std::string text,
+                                float xRate, float yRate, float scale)
+{
+    if (text.length() <= 0)
+    {
+        SDL_Rect rect = {0, 0, 0, 0};
+        return rect;
+    }
+
+    SDL_Color textColor = {255, 255, 255, 255};
+    SDL_Surface *textSurface = TTF_RenderUTF8_Solid(font, text.c_str(), textColor);
+    SDL_Texture *textTexture = SDL_CreateTextureFromSurface(getRender(), textSurface);
+
+    // 绘制文本
+    SDL_Rect scoreRect = {getWindowWidth() * xRate - textSurface->w * scale / 2,
+                          getWindowHeight() * yRate - textSurface->h * scale / 2,
+                          textSurface->w * scale, textSurface->h * scale};
+    SDL_RenderCopy(getRender(), textTexture, nullptr, &scoreRect);
+    // 清理资源
+    SDL_DestroyTexture(textTexture);
+    SDL_FreeSurface(textSurface);
+    return scoreRect;
+}
+
+void Game::saveData()
+{
+    std::ofstream file("assets/save.dat");
+    if (!file.is_open())
+    {
+        SDL_LogError(SDL_LOG_CATEGORY_ERROR, "Cannot open save file!");
+        return;
+    }
+    for (auto it : rankingLiastMap)
+    {
+        file << it.first << " " << it.second << std::endl;
+    }
+}
+
+void Game::loadData()
+{
+    std::ifstream file("assets/save.dat");
+    if (!file.is_open())
+    {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Cannot open save file!");
+        return;
+    }
+    rankingLiastMap.clear();
+    int filescore;
+    std::string name;
+    while (file >> filescore >> name)
+    {
+        rankingLiastMap.insert(std::make_pair(filescore, name));
+    }
 }

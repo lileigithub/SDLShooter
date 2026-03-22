@@ -1,8 +1,10 @@
-﻿#include "SceneMain.h"
+﻿#include <thread>
 
 #include "Game.h"
 #include "Object.h"
-#include <thread>
+#include "SceneEnd.h"
+#include "SceneMain.h"
+#include "SceneTitle.h"
 
 SceneMain::SceneMain()
 {
@@ -111,8 +113,16 @@ void SceneMain::init()
     scoreFont = TTF_OpenFont("assets/font/VonwaonBitmap-12px.ttf", 24);
 }
 
-void SceneMain::handleEvents(SDL_Event *)
+void SceneMain::handleEvents(SDL_Event *event)
 {
+    if (event->type == SDL_KEYDOWN)
+    {
+        if (event->key.keysym.scancode == SDL_SCANCODE_ESCAPE)
+        {
+            Scene *scene = new SceneTitle();
+            game.changeScene(scene);
+        }
+    }
 }
 
 void SceneMain::update(float deltaTime)
@@ -132,6 +142,24 @@ void SceneMain::update(float deltaTime)
     updateItems(deltaTime);
     // 更新爆炸特效
     updateExplosions(deltaTime);
+    if (gameTipTimer <= 3.0f) {
+        gameTipTimer += deltaTime;
+    }
+    blinkTimer += deltaTime;
+    if (blinkTimer >= 1.0f) {
+        blinkTimer = 0.0f;
+    }
+    if (!player.isAlive)
+    {
+        toEndTimer += deltaTime;
+        if (toEndTimer > 2.0f)
+        {
+            game.setScore(score);
+            // 进入结束场景
+            auto *scene = new SceneEnd();
+            game.changeScene(scene); // 放在最后，不然删除当前场景再执行后面的代码会报错，因为场景不存在了。
+        }
+    }
 }
 
 void SceneMain::render()
@@ -206,35 +234,35 @@ void SceneMain::clean()
         SDL_DestroyTexture(explosionTemplate.texture);
     }
     // 释放玩家子弹
-    for (auto& bullet : bulletListOfPlayer)
+    for (auto &bullet : bulletListOfPlayer)
     {
         delete bullet;
     }
     bulletListOfPlayer.clear();
 
     // 释放敌人
-    for (auto& enemy : enemyList)
+    for (auto &enemy : enemyList)
     {
         delete enemy;
     }
     enemyList.clear();
 
     // 释放敌人子弹
-    for (auto& bullet : bulletListOfEnemy)
+    for (auto &bullet : bulletListOfEnemy)
     {
         delete bullet;
     }
     bulletListOfEnemy.clear();
 
     // 释放爆炸特效
-    for (auto& explosion : explosionList)
+    for (auto &explosion : explosionList)
     {
         delete explosion;
     }
     explosionList.clear();
 
     // 释放生命道具
-    for (auto& item : itemList)
+    for (auto &item : itemList)
     {
         delete item;
     }
@@ -255,14 +283,14 @@ void SceneMain::cleanAudioAndFontAsync(AudioAndFontResources resources)
     }
 
     // 释放音效
-    for (auto& it : resources.chuckMap)
+    for (auto &it : resources.chuckMap)
     {
         if (it.second != nullptr)
         {
             Mix_FreeChunk(it.second);
         }
     }
-    resources.chuckMap.clear();  
+    resources.chuckMap.clear();
     // 释放字体
     if (resources.scoreFont != nullptr)
     {
@@ -315,19 +343,21 @@ void SceneMain::shootByPlayer()
 
 void SceneMain::shootByEnemy(Enemy *enemy)
 {
+    if (enemy -> position.y <= 10) return; // 防止敌人子弹从屏幕上方飞出,会直接被消除。
     auto newBullet = new BulletOfEnemy(bulletOfEnemyTemplate);
     newBullet->position.x = enemy->position.x + enemy->width / 2.0f - newBullet->width / 2.0f;
     newBullet->position.y = enemy->position.y + enemy->height / 2.0f - newBullet->height / 2.0f;
-
+    
     float x = player.position.x + player.width / 2.0f - (enemy->position.x + enemy->width / 2.0f);
     float y = player.position.y + player.height / 2.0f - (enemy->position.y + enemy->height / 2.0f);
     float length = sqrt(x * x + y * y);
-
+    
     newBullet->direction.x = x / length;
     newBullet->direction.y = y / length;
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Enemy shoot bullet");
+    Mix_PlayChannel(-1, chuckMap[ENEMY_SHOOT_CHUCK], 0);
 
     bulletListOfEnemy.push_back(newBullet);
-    Mix_PlayChannel(-1, chuckMap[ENEMY_SHOOT_CHUCK], 0);
 }
 
 void SceneMain::updateBulletsOfPlayer(float deltaTime)
@@ -538,6 +568,7 @@ void SceneMain::updatePlayer()
         player.isAlive = false;
         // TODO 在这里添加玩家死亡的处理逻辑
         explosionAt(&player.position, player.width, player.height);
+        // 玩家爆炸音效
         Mix_PlayChannel(-1, chuckMap[PLAYER_EXPLOSION_CHUCK], 0);
     }
 }
@@ -692,6 +723,10 @@ void SceneMain::renderUI()
     // 绘制文本
     SDL_Rect scoreRect = {game.getWindowWidth() - scoreSurface->w - 10, 10, scoreSurface->w, scoreSurface->h};
     SDL_RenderCopy(game.getRender(), scoreTexture, nullptr, &scoreRect);
+
+    if (gameTipTimer <= 3.0f && blinkTimer <= 0.5f) {
+        game.renderTextByRate(scoreFont, "按J射击", 0.5f, 0.5f);
+    }
     // 清理资源
     SDL_DestroyTexture(scoreTexture);
     SDL_FreeSurface(scoreSurface);

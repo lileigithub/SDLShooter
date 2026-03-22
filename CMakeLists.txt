@@ -8,7 +8,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # 设置编译选项
 if (MSVC)
-    add_compile_options(/W4 /permissive-)
+    add_compile_options(/W4 /permissive- /utf-8)
     # Debug 模式下启用 Address Sanitizer (需要 VS 2019 16.9+)
     set(CMAKE_MSVC_DEBUG_SANITIZERS ON)
 else()
@@ -34,6 +34,8 @@ add_executable(${TARGET}
             "src/Game.cpp"
             "src/SceneMain.cpp"
             "src/Scene.cpp"
+            "src/SceneTitle.cpp"
+            "src/SceneEnd.cpp"
             )
 
 # Windows 下设置为 GUI 应用程序（去掉控制台窗口）

@@ -9,7 +9,7 @@ class Scene
 
 public:
     Scene();
-    virtual~Scene() = default;
+    virtual ~Scene() = default;
     
     virtual void init() = 0;
     virtual void handleEvents(SDL_Event* event) = 0;

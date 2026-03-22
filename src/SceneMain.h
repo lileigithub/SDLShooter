@@ -24,12 +24,14 @@ class SceneMain : public Scene {
   const std::string HITED_CHUCK = "HITED_CHUCK";  // 受击音效
   SceneMain();
   ~SceneMain();
-  ;
+  
   void init() override;
   void handleEvents(SDL_Event* event) override;
   void update(float deltaTime) override;
   void render() override;
   void clean() override;
+
+
   void keyboardControl(float deltaTime);
   void shootByPlayer();
   void shootByEnemy(Enemy* enemy);
@@ -102,4 +104,10 @@ class SceneMain : public Scene {
   int score = 0;
   // 得分文字
   TTF_Font* scoreFont;
+  // 延时进入endScene
+  float toEndTimer = 0.0f;
+  // 游戏提示
+  float gameTipTimer = 0.0f;
+  // 闪烁计时
+  float blinkTimer = 0.0f;
 };
