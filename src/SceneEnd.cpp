@@ -36,7 +36,7 @@ void SceneEnd::handleEvents(SDL_Event *event)
     {
         if (event->type == SDL_TEXTINPUT)
         {
-            if (name.length() > 10)
+            if (name.length() >= 10)
                 return;
             name += event->text.text;
         }
