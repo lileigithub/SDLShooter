@@ -288,9 +288,9 @@ SDL_Rect Game::renderTextByRate(TTF_Font *font, std::string text,
     SDL_Texture *textTexture = SDL_CreateTextureFromSurface(getRender(), textSurface);
 
     // 绘制文本
-    SDL_Rect scoreRect = {getWindowWidth() * xRate - textSurface->w * scale / 2,
-                          getWindowHeight() * yRate - textSurface->h * scale / 2,
-                          textSurface->w * scale, textSurface->h * scale};
+    SDL_Rect scoreRect = {static_cast<int>(getWindowWidth() * xRate - textSurface->w * scale / 2),
+                          static_cast<int>(getWindowHeight() * yRate - textSurface->h * scale / 2),
+                          static_cast<int>(textSurface->w * scale), static_cast<int>(textSurface->h * scale)};
     SDL_RenderCopy(getRender(), textTexture, nullptr, &scoreRect);
     // 清理资源
     SDL_DestroyTexture(textTexture);

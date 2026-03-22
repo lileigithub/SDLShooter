@@ -122,7 +122,7 @@ void SceneEnd::renderTypeNameText()
     game.renderTextByRate(titleFont, "输入你的名字，按回车键确认：", 0.5f, 0.6f, 0.5f);
     SDL_Rect rect = game.renderTextByRate(titleFont, name, 0.5f, 0.8f, 0.5f);
     // 渲染光标
-    if (blinkTimer < 0.7f)
+    if (blinkTimer < 0.3f)
     {
         SDL_Color textColor = {255, 255, 255, 255};
         std::string cursor = "_";

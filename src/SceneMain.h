@@ -32,27 +32,29 @@ class SceneMain : public Scene {
   void clean() override;
 
 
+  void updateBulletsOfPlayer(float deltaTime);
+  void updateEnemies(float deltaTime);
+  void updateBulletsOfEnemy(float deltaTime);
+  void updatePlayer();
+  void updateExplosions(float deltaTime);
+  void updateItems(float deltaTime);
+
+  void renderBulletsOfPlayer();
+  void renderEnemies();
+  void renderBulletsOfEnemy();
+  void renderExplosions();
+  void renderItems();
+  void renderUI();
+  
   void keyboardControl(float deltaTime);
   void shootByPlayer();
   void shootByEnemy(Enemy* enemy);
-  void updateBulletsOfPlayer(float deltaTime);
-  void renderBulletsOfPlayer();
   void spawnEnemy();
-  void updateEnemies(float deltaTime);
-  void renderEnemies();
-  void updateBulletsOfEnemy(float deltaTime);
-  void renderBulletsOfEnemy();
   void destroyEnemy(Enemy* enemy);
   void createItem(const SDL_FPoint* position);
-  void updatePlayer();
   void explosionAt(const SDL_FPoint* position, int width, int height);
-  void updateExplosions(float deltaTime);
-  void renderExplosions();
-  void updateItems(float deltaTime);
   bool outOfWindow(const SDL_FPoint* position, int width, int height);
-  void renderItems();
   void getItem(const Item* item);
-  void renderUI();
 
  private:
   // 音频和字体资源结构体 - 用于异步释放（这些操作较慢）
@@ -104,6 +106,7 @@ class SceneMain : public Scene {
   int score = 0;
   // 得分文字
   TTF_Font* scoreFont;
+  
   // 延时进入endScene
   float toEndTimer = 0.0f;
   // 游戏提示

@@ -298,68 +298,6 @@ void SceneMain::cleanAudioAndFontAsync(AudioAndFontResources resources)
     }
 }
 
-void SceneMain::keyboardControl(float deltaTime)
-{
-    if (!player.isAlive)
-    {
-        return; // 如果玩家已死亡，则不处理键盘输入
-    }
-    const Uint8 *keyboardState = SDL_GetKeyboardState(nullptr);
-    float distance = player.speed * deltaTime;
-    if (keyboardState[SDL_SCANCODE_LEFT] && player.position.x > 0)
-    {
-        player.position.x -= distance;
-    }
-    if (keyboardState[SDL_SCANCODE_RIGHT] && player.position.x < game.getWindowWidth() - player.width)
-    {
-        player.position.x += distance;
-    }
-    if (keyboardState[SDL_SCANCODE_UP] && player.position.y > 0)
-    {
-        player.position.y -= distance;
-    }
-    if (keyboardState[SDL_SCANCODE_DOWN] && player.position.y < game.getWindowHeight() - player.height)
-    {
-        player.position.y += distance;
-    }
-    if (keyboardState[SDL_SCANCODE_J])
-    {
-        if (SDL_GetTicks() - player.lastShootTime >= player.shootCooldown)
-        {
-            shootByPlayer();
-            player.lastShootTime = SDL_GetTicks();
-        }
-    }
-}
-
-void SceneMain::shootByPlayer()
-{
-    auto newBullet = new BulletOfPlayer(bulletOfPlayerTemplate);
-    newBullet->position.x = player.position.x + player.width / 2.0f - newBullet->width / 2.0f;
-    newBullet->position.y = player.position.y;
-    bulletListOfPlayer.push_back(newBullet);
-    Mix_PlayChannel(-1, chuckMap[PLAYER_SHOOT_CHUCK], 0);
-}
-
-void SceneMain::shootByEnemy(Enemy *enemy)
-{
-    if (enemy -> position.y <= 10) return; // 防止敌人子弹从屏幕上方飞出,会直接被消除。
-    auto newBullet = new BulletOfEnemy(bulletOfEnemyTemplate);
-    newBullet->position.x = enemy->position.x + enemy->width / 2.0f - newBullet->width / 2.0f;
-    newBullet->position.y = enemy->position.y + enemy->height / 2.0f - newBullet->height / 2.0f;
-    
-    float x = player.position.x + player.width / 2.0f - (enemy->position.x + enemy->width / 2.0f);
-    float y = player.position.y + player.height / 2.0f - (enemy->position.y + enemy->height / 2.0f);
-    float length = sqrt(x * x + y * y);
-    
-    newBullet->direction.x = x / length;
-    newBullet->direction.y = y / length;
-    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Enemy shoot bullet");
-    Mix_PlayChannel(-1, chuckMap[ENEMY_SHOOT_CHUCK], 0);
-
-    bulletListOfEnemy.push_back(newBullet);
-}
-
 void SceneMain::updateBulletsOfPlayer(float deltaTime)
 {
     for (auto it = bulletListOfPlayer.begin(); it != bulletListOfPlayer.end();)
@@ -377,30 +315,6 @@ void SceneMain::updateBulletsOfPlayer(float deltaTime)
             ++it;
         }
     }
-}
-
-void SceneMain::renderBulletsOfPlayer()
-{
-    for (const auto &bullet : bulletListOfPlayer)
-    {
-        SDL_Rect imgRect = {static_cast<int>(bullet->position.x), static_cast<int>(bullet->position.y), bullet->width,
-                            bullet->height};
-        SDL_RenderCopy(game.getRender(), bullet->texture, nullptr, &imgRect);
-    }
-}
-
-void SceneMain::spawnEnemy()
-{
-    // 1s内随机生成一个敌人，也就是每帧有一定概率（1/FPS）生成敌人
-    if (dis(gen) > 1.0f / game.getFPS())
-    {
-        return;
-    }
-    // 随机位置生成敌人
-    Enemy *newEnemy = new Enemy(enemyTemplate);
-    newEnemy->position.x = dis(gen) * (game.getWindowWidth() - newEnemy->width);
-    newEnemy->position.y = -static_cast<float>(newEnemy->height);
-    enemyList.push_back(newEnemy);
 }
 
 void SceneMain::updateEnemies(float deltaTime)
@@ -477,16 +391,6 @@ void SceneMain::updateEnemies(float deltaTime)
     }
 }
 
-void SceneMain::renderEnemies()
-{
-    for (const auto &enemy : enemyList)
-    {
-        SDL_Rect imgRect = {static_cast<int>(enemy->position.x), static_cast<int>(enemy->position.y), enemy->width,
-                            enemy->height};
-        SDL_RenderCopy(game.getRender(), enemy->texture, nullptr, &imgRect);
-    }
-}
-
 void SceneMain::updateBulletsOfEnemy(float deltaTime)
 {
     for (auto it = bulletListOfEnemy.begin(); it != bulletListOfEnemy.end();)
@@ -518,45 +422,6 @@ void SceneMain::updateBulletsOfEnemy(float deltaTime)
     }
 }
 
-void SceneMain::renderBulletsOfEnemy()
-{
-    for (const auto &bullet : bulletListOfEnemy)
-    {
-        SDL_Rect imgRect = {static_cast<int>(bullet->position.x), static_cast<int>(bullet->position.y), bullet->width,
-                            bullet->height};
-        float angle = static_cast<float>((bullet->direction.y, bullet->direction.x) * 180.0f / M_PI -
-                                         90.0f); // 计算旋转角度，调整为子弹朝向
-        SDL_RenderCopyEx(game.getRender(), bullet->texture, nullptr, &imgRect, angle, nullptr, SDL_FLIP_VERTICAL);
-    }
-}
-
-void SceneMain::destroyEnemy(Enemy *enemy)
-{
-    explosionAt(&(enemy->position), enemy->width, enemy->height);
-    createItem(&(enemy->position));
-    delete enemy;
-    Mix_PlayChannel(-1, chuckMap[ENEMY_EXPLOSION_CHUCK], 0);
-    // 得分
-    score += 10;
-}
-
-void SceneMain::createItem(const SDL_FPoint *position)
-{
-    // 50%的概率生成生命道具
-    if (dis(gen) <= 0.5f)
-    {
-        Item *newItem = new Item(itemLifeTemplate);
-        newItem->position.x = position->x + itemLifeTemplate.width / 2.0f - newItem->width / 2.0f;
-        newItem->position.y = position->y + itemLifeTemplate.height / 2.0f - newItem->height / 2.0f;
-        newItem->type = ItemType::Life;
-        // 随机弧度，  随机数 * 360 度 = 随机数 * 2*PI 弧度
-        float randomRadian = static_cast<float>(dis(gen) * 2.0f * M_PI);
-        newItem->direction.x = cos(randomRadian);
-        newItem->direction.y = sin(randomRadian);
-        itemList.push_back(newItem);
-    }
-}
-
 void SceneMain::updatePlayer()
 {
     if (!player.isAlive)
@@ -571,15 +436,6 @@ void SceneMain::updatePlayer()
         // 玩家爆炸音效
         Mix_PlayChannel(-1, chuckMap[PLAYER_EXPLOSION_CHUCK], 0);
     }
-}
-
-void SceneMain::explosionAt(const SDL_FPoint *position, int width, int height)
-{
-    Explosion *newExplosion = new Explosion(explosionTemplate);
-    newExplosion->position.x = position->x + width / 2.0f - newExplosion->width / 2.0f;
-    newExplosion->position.y = position->y + height / 2.0f - newExplosion->height / 2.0f;
-    newExplosion->startTime = SDL_GetTicks();
-    explosionList.push_back(newExplosion);
 }
 
 void SceneMain::updateExplosions(float)
@@ -599,17 +455,6 @@ void SceneMain::updateExplosions(float)
             continue;
         }
         ++it;
-    }
-}
-
-void SceneMain::renderExplosions()
-{
-    for (const auto &explosion : explosionList)
-    {
-        SDL_Rect srcRect = {explosion->currentFrame * explosion->height, 0, explosion->width, explosion->height};
-        SDL_Rect dstRect = {static_cast<int>(explosion->position.x), static_cast<int>(explosion->position.y),
-                            explosion->width, explosion->height};
-        SDL_RenderCopy(game.getRender(), explosion->texture, &srcRect, &dstRect);
     }
 }
 
@@ -664,10 +509,47 @@ void SceneMain::updateItems(float deltaTime)
     }
 }
 
-bool SceneMain::outOfWindow(const SDL_FPoint *position, int width, int height)
+void SceneMain::renderBulletsOfPlayer()
 {
-    return position->x < -width || position->x >= game.getWindowWidth() + width || position->y < -height ||
-           position->y >= game.getWindowHeight() + height;
+    for (const auto &bullet : bulletListOfPlayer)
+    {
+        SDL_Rect imgRect = {static_cast<int>(bullet->position.x), static_cast<int>(bullet->position.y), bullet->width,
+                            bullet->height};
+        SDL_RenderCopy(game.getRender(), bullet->texture, nullptr, &imgRect);
+    }
+}
+
+void SceneMain::renderEnemies()
+{
+    for (const auto &enemy : enemyList)
+    {
+        SDL_Rect imgRect = {static_cast<int>(enemy->position.x), static_cast<int>(enemy->position.y), enemy->width,
+                            enemy->height};
+        SDL_RenderCopy(game.getRender(), enemy->texture, nullptr, &imgRect);
+    }
+}
+
+void SceneMain::renderBulletsOfEnemy()
+{
+    for (const auto &bullet : bulletListOfEnemy)
+    {
+        SDL_Rect imgRect = {static_cast<int>(bullet->position.x), static_cast<int>(bullet->position.y), bullet->width,
+                            bullet->height};
+        float angle = static_cast<float>((bullet->direction.y, bullet->direction.x) * 180.0f / M_PI -
+                                         90.0f); // 计算旋转角度，调整为子弹朝向
+        SDL_RenderCopyEx(game.getRender(), bullet->texture, nullptr, &imgRect, angle, nullptr, SDL_FLIP_VERTICAL);
+    }
+}
+
+void SceneMain::renderExplosions()
+{
+    for (const auto &explosion : explosionList)
+    {
+        SDL_Rect srcRect = {explosion->currentFrame * explosion->height, 0, explosion->width, explosion->height};
+        SDL_Rect dstRect = {static_cast<int>(explosion->position.x), static_cast<int>(explosion->position.y),
+                            explosion->width, explosion->height};
+        SDL_RenderCopy(game.getRender(), explosion->texture, &srcRect, &dstRect);
+    }
 }
 
 void SceneMain::renderItems()
@@ -678,24 +560,6 @@ void SceneMain::renderItems()
                             item->height};
         SDL_RenderCopy(game.getRender(), item->texture, nullptr, &imgRect);
     }
-}
-
-void SceneMain::getItem(const Item *item)
-{
-    if (!player.isAlive)
-    {
-        return;
-    }
-    if (item->type == ItemType::Life)
-    {
-        player.currentHealth += 1;
-        if (player.currentHealth > player.maxHealth)
-        {
-            player.currentHealth = player.maxHealth;
-        }
-    }
-    Mix_PlayChannel(-1, chuckMap[PLAYER_GET_ITEM_CHUCK], 0);
-    score += 5;
 }
 
 void SceneMain::renderUI()
@@ -730,4 +594,142 @@ void SceneMain::renderUI()
     // 清理资源
     SDL_DestroyTexture(scoreTexture);
     SDL_FreeSurface(scoreSurface);
+}
+
+void SceneMain::keyboardControl(float deltaTime)
+{
+    if (!player.isAlive)
+    {
+        return; // 如果玩家已死亡，则不处理键盘输入
+    }
+    const Uint8 *keyboardState = SDL_GetKeyboardState(nullptr);
+    float distance = player.speed * deltaTime;
+    if (keyboardState[SDL_SCANCODE_LEFT] && player.position.x > 0)
+    {
+        player.position.x -= distance;
+    }
+    if (keyboardState[SDL_SCANCODE_RIGHT] && player.position.x < game.getWindowWidth() - player.width)
+    {
+        player.position.x += distance;
+    }
+    if (keyboardState[SDL_SCANCODE_UP] && player.position.y > 0)
+    {
+        player.position.y -= distance;
+    }
+    if (keyboardState[SDL_SCANCODE_DOWN] && player.position.y < game.getWindowHeight() - player.height)
+    {
+        player.position.y += distance;
+    }
+    if (keyboardState[SDL_SCANCODE_J])
+    {
+        if (SDL_GetTicks() - player.lastShootTime >= player.shootCooldown)
+        {
+            shootByPlayer();
+            player.lastShootTime = SDL_GetTicks();
+        }
+    }
+}
+
+void SceneMain::shootByPlayer()
+{
+    auto newBullet = new BulletOfPlayer(bulletOfPlayerTemplate);
+    newBullet->position.x = player.position.x + player.width / 2.0f - newBullet->width / 2.0f;
+    newBullet->position.y = player.position.y;
+    bulletListOfPlayer.push_back(newBullet);
+    Mix_PlayChannel(-1, chuckMap[PLAYER_SHOOT_CHUCK], 0);
+}
+
+void SceneMain::shootByEnemy(Enemy *enemy)
+{
+    if (enemy -> position.y <= 10) return; // 防止敌人子弹从屏幕上方飞出,会直接被消除。
+    auto newBullet = new BulletOfEnemy(bulletOfEnemyTemplate);
+    newBullet->position.x = enemy->position.x + enemy->width / 2.0f - newBullet->width / 2.0f;
+    newBullet->position.y = enemy->position.y + enemy->height / 2.0f - newBullet->height / 2.0f;
+    
+    float x = player.position.x + player.width / 2.0f - (enemy->position.x + enemy->width / 2.0f);
+    float y = player.position.y + player.height / 2.0f - (enemy->position.y + enemy->height / 2.0f);
+    float length = sqrt(x * x + y * y);
+    
+    newBullet->direction.x = x / length;
+    newBullet->direction.y = y / length;
+    Mix_PlayChannel(-1, chuckMap[ENEMY_SHOOT_CHUCK], 0);
+
+    bulletListOfEnemy.push_back(newBullet);
+}
+
+void SceneMain::spawnEnemy()
+{
+    // 1s内随机生成一个敌人，也就是每帧有一定概率（1/FPS）生成敌人
+    if (dis(gen) > 1.0f / game.getFPS())
+    {
+        return;
+    }
+    // 随机位置生成敌人
+    Enemy *newEnemy = new Enemy(enemyTemplate);
+    newEnemy->position.x = dis(gen) * (game.getWindowWidth() - newEnemy->width);
+    newEnemy->position.y = -static_cast<float>(newEnemy->height);
+    enemyList.push_back(newEnemy);
+}
+
+void SceneMain::destroyEnemy(Enemy *enemy)
+{
+    explosionAt(&(enemy->position), enemy->width, enemy->height);
+    createItem(&(enemy->position));
+    delete enemy;
+    Mix_PlayChannel(-1, chuckMap[ENEMY_EXPLOSION_CHUCK], 0);
+    // 得分
+    score += 10;
+}
+
+void SceneMain::createItem(const SDL_FPoint *position)
+{
+    // 50%的概率生成生命道具
+    if (dis(gen) <= 0.5f)
+    {
+        Item *newItem = new Item(itemLifeTemplate);
+        newItem->position.x = position->x + itemLifeTemplate.width / 2.0f - newItem->width / 2.0f;
+        newItem->position.y = position->y + itemLifeTemplate.height / 2.0f - newItem->height / 2.0f;
+        newItem->type = ItemType::Life;
+        // 随机弧度，  随机数 * 360 度 = 随机数 * 2*PI 弧度
+        float randomRadian = static_cast<float>(dis(gen) * 2.0f * M_PI);
+        newItem->direction.x = cos(randomRadian);
+        newItem->direction.y = sin(randomRadian);
+        itemList.push_back(newItem);
+    }
+}
+
+
+
+void SceneMain::explosionAt(const SDL_FPoint *position, int width, int height)
+{
+    Explosion *newExplosion = new Explosion(explosionTemplate);
+    newExplosion->position.x = position->x + width / 2.0f - newExplosion->width / 2.0f;
+    newExplosion->position.y = position->y + height / 2.0f - newExplosion->height / 2.0f;
+    newExplosion->startTime = SDL_GetTicks();
+    explosionList.push_back(newExplosion);
+}
+
+
+bool SceneMain::outOfWindow(const SDL_FPoint *position, int width, int height)
+{
+    return position->x < -width || position->x >= game.getWindowWidth() + width || position->y < -height ||
+           position->y >= game.getWindowHeight() + height;
+}
+
+void SceneMain::getItem(const Item *item)
+{
+    if (!player.isAlive)
+    {
+        return;
+    }
+    if (item->type == ItemType::Life)
+    {
+        player.currentHealth += 1;
+        if (player.currentHealth > player.maxHealth)
+        {
+            player.currentHealth = player.maxHealth;
+        }
+    }
+    Mix_PlayChannel(-1, chuckMap[PLAYER_GET_ITEM_CHUCK], 0);
+    score += 5;
 }

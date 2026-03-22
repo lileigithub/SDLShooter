@@ -43,17 +43,6 @@ public:
         return instance;
     }
 
-    SDL_Window *getWindow() const { return window; }
-    SDL_Renderer *getRender() const { return renderer; }
-    int getWindowWidth() const { return windowWidth; }
-    int getWindowHeight() const { return windowHeight; }
-    int getFPS() const { return FPS; }
-    int getScore() const { return score; }
-    int setScore(int score) { return this->score = score; }
-    void insertRanking(std::string name);
-    std::multimap<int, std::string, std::greater<int>> getRankingList() { return rankingLiastMap; }
-    void setRunning(bool isRunning) { this->isRunning = isRunning; }
-
     ~Game();
     void init();
     void run();
@@ -64,9 +53,19 @@ public:
     void update();
     void render();
 
-    SDL_Rect renderTextByRate(TTF_Font *font, std::string text,
-                          float xRate, float yRate, float scale = 1);
+    SDL_Window *getWindow() const { return window; }
+    SDL_Renderer *getRender() const { return renderer; }
+    int getWindowWidth() const { return windowWidth; }
+    int getWindowHeight() const { return windowHeight; }
+    int getFPS() const { return FPS; }
+    int getScore() const { return score; }
+    int setScore(int newscore) { return this->score = newscore; }
+    void insertRanking(std::string name);
+    std::multimap<int, std::string, std::greater<int>> getRankingList() { return rankingLiastMap; }
+    void setRunning(bool newIsRunning) { this->isRunning = newIsRunning; }
 
+    SDL_Rect renderTextByRate(TTF_Font *font, std::string text,
+                              float xRate, float yRate, float scale = 1);
     void saveData();
     void loadData();
 };
